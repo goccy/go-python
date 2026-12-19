@@ -681,6 +681,42 @@ if __name__ == "__main__":
 	}
 }
 
+// TestConfigDir starts the interpreter in Config.Dir: os.getcwd() reports
+// it and relative paths resolve against it. A directory that does not exist
+// fails New.
+func TestConfigDir(t *testing.T) {
+	fsys, err := gopythonfs.NewStdlibMemFS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fsys.MkdirAll("work/sub", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := fsys.WriteFile("work/sub/data.txt", []byte("relative"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := newPy(t, Config{FS: fsys, Dir: "/work/sub"})
+	mustEval(t, p, "import os")
+	if got := evalRepr(t, p, "os.getcwd()"); got != "'/work/sub'" {
+		t.Errorf("os.getcwd() = %s, want '/work/sub'", got)
+	}
+	if got := evalRepr(t, p, "open('data.txt').read()"); got != "'relative'" {
+		t.Errorf("open('data.txt').read() = %s, want 'relative'", got)
+	}
+
+	// The zero value starts at the root.
+	p = newPy(t, Config{})
+	mustEval(t, p, "import os")
+	if got := evalRepr(t, p, "os.getcwd()"); got != "'/'" {
+		t.Errorf("os.getcwd() = %s, want '/'", got)
+	}
+
+	if p, err := New(Config{Dir: "/no/such/dir"}); err == nil {
+		_ = p.Close()
+		t.Error("New with a missing Dir succeeded, want an error")
+	}
+}
+
 // TestUseAfterClose pins that every entry point errors once the instance is
 // closed, and that outstanding handles are inert rather than crashing.
 func TestUseAfterClose(t *testing.T) {

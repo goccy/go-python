@@ -80,11 +80,15 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 1
 	}
 	// The python command behaves like python(1): the program sees the host
-	// filesystem, stdio, and environment.
+	// filesystem, stdio, and environment, and starts in the working
+	// directory of the process.
 	cfg.Stdin = stdin
 	cfg.Stdout = stdout
 	cfg.Stderr = stderr
 	cfg.Env = os.Environ()
+	if wd, err := os.Getwd(); err == nil {
+		cfg.Dir = wd
+	}
 	p, err := python.New(cfg)
 	if err != nil {
 		fmt.Fprintf(stderr, "python: failed to start interpreter: %v\n", err)

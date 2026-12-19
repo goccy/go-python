@@ -84,7 +84,25 @@ func New(cfg Config) (*Python, error) {
 	}
 	raw.UserHandler = p.handleUserCallback
 	p.raw = raw
+	if cfg.Dir != "" {
+		if err := p.chdir(context.Background(), cfg.Dir); err != nil {
+			_ = p.Close()
+			return nil, fmt.Errorf("python: set working directory %s: %w", cfg.Dir, err)
+		}
+	}
 	return p, nil
+}
+
+// chdir changes the interpreter's working directory to dir (a path inside
+// Config.FS). The WASI C library starts every instance at "/", so
+// Config.Dir is applied here, once the runtime is up.
+func (p *Python) chdir(ctx context.Context, dir string) error {
+	osmod, err := p.Import(ctx, "os")
+	if err != nil {
+		return err
+	}
+	_, err = osmod.CallMethod(ctx, "chdir", ValueOf(dir))
+	return err
 }
 
 // Eval compiles and runs src in this instance's persistent __main__
