@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -85,6 +86,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	cfg.Stdout = stdout
 	cfg.Stderr = stderr
 	cfg.Env = os.Environ()
+	cfg.Executable = executable(args)
 	p, err := python.New(cfg)
 	if err != nil {
 		fmt.Fprintf(stderr, "python: failed to start interpreter: %v\n", err)
@@ -101,6 +103,29 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		runErr = runCommand(ctx, p, inv.command, inv.args)
 	}
 	return reportRunError(stderr, runErr)
+}
+
+// executable returns the absolute path of the program args[0] names, for
+// sys.executable, as CPython finds it: a name with a path separator is
+// taken as a path, and any other name is looked up in PATH. It returns ""
+// when no program is found.
+func executable(args []string) string {
+	if len(args) == 0 || args[0] == "" {
+		return ""
+	}
+	exe := args[0]
+	if !strings.ContainsRune(exe, os.PathSeparator) && !strings.Contains(exe, "/") {
+		path, err := exec.LookPath(exe)
+		if err != nil {
+			return ""
+		}
+		exe = path
+	}
+	abs, err := filepath.Abs(exe)
+	if err != nil {
+		return ""
+	}
+	return abs
 }
 
 // runCommand is `python -c command args...`: sys.argv is ["-c", args...] and

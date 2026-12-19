@@ -84,7 +84,29 @@ func New(cfg Config) (*Python, error) {
 	}
 	raw.UserHandler = p.handleUserCallback
 	p.raw = raw
+	if cfg.Executable != "" {
+		if err := p.setExecutable(context.Background(), cfg.Executable); err != nil {
+			_ = p.Close()
+			return nil, fmt.Errorf("python: set sys.executable: %w", err)
+		}
+	}
 	return p, nil
+}
+
+// setExecutable sets sys.executable and sys._base_executable to path. The
+// interpreter has no path of its own to compute them from, so Config.Executable
+// supplies it once the runtime is up.
+func (p *Python) setExecutable(ctx context.Context, path string) error {
+	sys, err := p.Import(ctx, "sys")
+	if err != nil {
+		return err
+	}
+	for _, name := range []string{"executable", "_base_executable"} {
+		if err := sys.SetAttr(ctx, name, ValueOf(path)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Eval compiles and runs src in this instance's persistent __main__

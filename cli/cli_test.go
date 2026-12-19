@@ -121,6 +121,35 @@ func TestRunFileNotFound(t *testing.T) {
 	}
 }
 
+// sys.executable is the program args[0] names: a path as it is, made
+// absolute, and a bare name as PATH finds it.
+func TestRunExecutable(t *testing.T) {
+	var out, errb bytes.Buffer
+	code := Run([]string{"/opt/bin/python", "-c", "import sys; print(sys.executable)"}, strings.NewReader(""), &out, &errb)
+	if code != 0 {
+		t.Fatalf("exit=%d stderr=%q", code, errb.String())
+	}
+	if got := strings.TrimSpace(out.String()); got != "/opt/bin/python" {
+		t.Errorf("sys.executable=%q, want /opt/bin/python", got)
+	}
+
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "gopython-test")
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	out.Reset()
+	errb.Reset()
+	code = Run([]string{"gopython-test", "-c", "import sys; print(sys.executable)"}, strings.NewReader(""), &out, &errb)
+	if code != 0 {
+		t.Fatalf("exit=%d stderr=%q", code, errb.String())
+	}
+	if got := strings.TrimSpace(out.String()); got != exe {
+		t.Errorf("sys.executable=%q, want %q", got, exe)
+	}
+}
+
 func TestRunException(t *testing.T) {
 	code, _, errb := run(t, "", "-c", "raise ValueError('boom')")
 	if code != 1 {

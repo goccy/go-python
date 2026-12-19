@@ -25,6 +25,12 @@ type Config struct {
 	// Env is the environment the guest sees (os.environ). nil means an empty
 	// environment — the host process os.Environ() is NOT leaked.
 	Env []string
+	// Executable is the path the guest sees as sys.executable (and
+	// sys._base_executable): the program that runs this interpreter again,
+	// which code such as subprocess.run([sys.executable, ...]) starts.
+	// Empty leaves sys.executable empty, as CPython does when it cannot
+	// tell. The python command sets it to the path of its own binary.
+	Executable string
 	// Dial is the outbound-connection whitelist. It is called before each
 	// connect with the network ("tcp"), the host NAME the guest asked for
 	// (empty when it connected to a literal address), the resolved
