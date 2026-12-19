@@ -681,6 +681,22 @@ if __name__ == "__main__":
 	}
 }
 
+// TestConfigExecutable sets sys.executable from Config.Executable; the zero
+// value leaves it empty.
+func TestConfigExecutable(t *testing.T) {
+	p := newPy(t, Config{Executable: "/usr/local/bin/app"})
+	mustEval(t, p, "import sys")
+	if got := evalRepr(t, p, "(sys.executable, sys._base_executable)"); got != "('/usr/local/bin/app', '/usr/local/bin/app')" {
+		t.Errorf("sys.executable, sys._base_executable = %s", got)
+	}
+
+	p = newPy(t, Config{})
+	mustEval(t, p, "import sys")
+	if got := evalRepr(t, p, "sys.executable"); got != "''" {
+		t.Errorf("sys.executable = %s, want ''", got)
+	}
+}
+
 // TestUseAfterClose pins that every entry point errors once the instance is
 // closed, and that outstanding handles are inert rather than crashing.
 func TestUseAfterClose(t *testing.T) {
