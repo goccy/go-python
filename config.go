@@ -22,6 +22,12 @@ type Config struct {
 	// filesystem (fs.NewHostFS) points this at a host directory, e.g. the
 	// one fs.ExtractStdlib returns.
 	StdlibDir string
+	// Dir is the working directory the interpreter starts in: a path INSIDE
+	// the instance's filesystem (Config.FS), which os.getcwd() reports and
+	// relative paths resolve against. Empty starts it at the root "/". New
+	// fails when the directory does not exist. The python command sets it to
+	// the working directory of the process, as python(1) starts there.
+	Dir string
 	// Env is the environment the guest sees (os.environ). nil means an empty
 	// environment — the host process os.Environ() is NOT leaked.
 	Env []string

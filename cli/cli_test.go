@@ -121,6 +121,27 @@ func TestRunFileNotFound(t *testing.T) {
 	}
 }
 
+// The program starts in the working directory of the process, as python(1)
+// does, so relative paths resolve against it.
+func TestRunWorkingDirectory(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "data.txt"), []byte("here"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, out, errb := run(t, "", "-c", "import os; print(os.getcwd()); print(open('data.txt').read())")
+	if code != 0 {
+		t.Fatalf("exit=%d stderr=%q", code, errb)
+	}
+	if want := wd + "\nhere\n"; out != want {
+		t.Errorf("stdout=%q, want %q", out, want)
+	}
+}
+
 func TestRunException(t *testing.T) {
 	code, _, errb := run(t, "", "-c", "raise ValueError('boom')")
 	if code != 1 {
