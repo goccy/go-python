@@ -22,7 +22,8 @@ There is one catch for the wasm target: how the interpreter gets at the
 standard library.
 
 The `python` command (`cmd/python`) runs on the host filesystem and extracts
-the embedded stdlib to a host temporary directory (`ExtractStdlib`). Under a
+the embedded stdlib to the user cache directory, or to a host temporary
+directory when there is none (`ExtractStdlib`). Under a
 **nested** WASI setup — the inner CPython's file ops go through `WasiStubs` →
 Go `os.*` → Go's `wasip1` runtime → the outer WASI runtime → the host
 filesystem — that extraction *writes* fine but CPython's `getpath` fails when

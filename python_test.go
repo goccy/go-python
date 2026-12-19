@@ -463,10 +463,15 @@ func TestZeroConfigDeniesCapabilities(t *testing.T) {
 // guest's "/", files inside it are readable and writable, and nothing outside
 // it is reachable.
 func TestDirFSScopesGuestRoot(t *testing.T) {
-	// The extracted stdlib directory doubles as the guest root, so the
-	// interpreter can boot from it with StdlibDir "/".
-	root, err := gopythonfs.ExtractStdlib()
+	// A copy of the extracted stdlib directory doubles as the guest root, so
+	// the interpreter can boot from it with StdlibDir "/". The extracted
+	// directory itself is shared, so the test writes only to its copy.
+	stdlib, err := gopythonfs.ExtractStdlib()
 	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS(stdlib)); err != nil {
 		t.Fatal(err)
 	}
 	mustWrite(t, filepath.Join(root, "ok.txt"), "visible")
